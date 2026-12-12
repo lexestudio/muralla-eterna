@@ -73,6 +73,7 @@ canvas{display:block;border-radius:10px}
     <button class="b" id="tur"><span class="n"></span><span class="c coinc"></span><span class="k">tecla T</span></button>
     <button class="b" id="arm"><span class="n"></span><span class="c coinc"></span><span class="k">tecla A</span></button>
     <button class="b" id="eco"><span class="n"></span><span class="c coinc"></span><span class="k">tecla G</span></button>
+    <button class="b" id="exp"><span class="n"></span><span class="c coinc"></span><span class="k">tecla X</span></button>
     <button class="b" id="sell"><span class="n">Vender torreta</span><span class="c"></span><span class="k">tecla V</span></button>
     <button class="b evo" id="evo"><span class="n">Evolucionar</span><span class="c info"></span><span class="k">tecla E</span></button>
     <button class="b spc" id="spc"><span class="n"></span><span class="c info"></span><span class="k">tecla Q</span></button>
@@ -152,6 +153,7 @@ const SFX = (() => {
     sell() { tone('sine', 780, 620, 0.07, 0.18); tone('sine', 1040, 1240, 0.1, 0.16, 0.06); },
     armor() { tone('triangle', 660, 880, 0.1, 0.22); tone('sine', 1320, 1760, 0.16, 0.18, 0.07); },
     eco() { [784, 987.77, 1174.66].forEach((f, i) => tone('sine', f, f, 0.12, 0.18, i * 0.055)); },
+    xp() { [587.33, 880, 1174.66].forEach((f, i) => tone('triangle', f, f, 0.13, 0.18, i * 0.055)); },
     crit() { if (!throttle('crit', 60)) return; tone('triangle', 880, 1480, 0.09, 0.22); },
     melee(era) {
       if (!throttle('melee', 50)) return;
@@ -270,11 +272,17 @@ function buildStats(t) {
   t.General.forEach((row, r) => { if (row[0]) gRow[String(row[0]).trim()] = r; });
   const gN = (label, min) => (label in gRow ? N('General', gRow[label], 1, min) : (errors.push(`hoja General: falta la fila "${label}"`), 0));
   const gP = label => (label in gRow ? P('General', gRow[label], 1, 1) : (errors.push(`hoja General: falta la fila "${label}"`), 0));
+  const gNOpt = (label, min, def) => (label in gRow ? N('General', gRow[label], 1, min) : def);
+  const gPOpt = (label, def) => (label in gRow ? P('General', gRow[label], 1, 5) : def);
   const general = {
     startGold: gN('Oro inicial', 0), killGold: gN('Oro por baja (× costo)', 0), killXp: gN('XP por baja (× costo)', 0),
     timeLimit: gN('Duración de la partida (seg)', 30), sudden: gN('Muerte súbita: últimos (seg)', 0),
     suddenMult: gN('Muerte súbita: multiplicador de daño', 1), armorStep: gP('Armadura: defensa por nivel'),
     armorCost: [1, 2, 3].map(i => Math.round(gN(`Armadura: costo nivel ${i}`, 0))),
+    ecoStep: gPOpt('Economía: bono por nivel', 0.25),
+    ecoCost: [120, 320, 750].map((d, i) => Math.round(gNOpt(`Economía: costo nivel ${i + 1}`, 0, d))),
+    expStep: gPOpt('Experiencia: bono por nivel', 0.25),
+    expCost: [120, 320, 750].map((d, i) => Math.round(gNOpt(`Experiencia: costo nivel ${i + 1}`, 0, d))),
     defCap: gP('Defensa máxima'), sellRefund: gP('Reembolso al vender torreta'),
   };
   return { stats: { eras, units, turrets, specials, diff, general }, errors };
@@ -344,9 +352,10 @@ function unitStats(era, type) {
 }
 function turretStats(era) { const t = S.turrets[era]; return { ...t, rate: 1 / t.aps }; }
 const ARMOR_STEP = S.general.armorStep, ARMOR_COST = S.general.armorCost, ARMOR_MAX = ARMOR_COST.length, DEF_CAP = S.general.defCap;
-const ECO_STEP = 0.25, ECO_COST = [120, 320, 750], ECO_MAX = ECO_COST.length;
-function defWithArmor(baseDef, side) { return Math.min(DEF_CAP, baseDef + G.sides[side].armor * ARMOR_STEP); }
-function unitDef(u) { return defWithArmor(u.def, u.side); }
+const ECO_STEP = S.general.ecoStep ?? 0.25, ECO_COST = S.general.ecoCost || [120, 320, 750], ECO_MAX = ECO_COST.length;
+const EXP_STEP = S.general.expStep ?? 0.25, EXP_COST = S.general.expCost || [120, 320, 750], EXP_MAX = EXP_COST.length;
+function baseDef(side) { return Math.min(DEF_CAP, G.sides[side].armor * ARMOR_STEP); }
+function unitDef(u) { return Math.min(DEF_CAP, u.def); }
 function goldPerSec(side) {
   const s = G.sides[side];
   return S.eras[s.era].goldPerSec * (1 + s.eco * ECO_STEP) * (side ? G.D.inc : 1);
@@ -364,7 +373,7 @@ const DIFF = S.diff;
 let G = null;
 function mkSide(s) {
   return { s, gold: S.general.startGold, xp: 0, era: 0, hp: BASE_HP[0], maxHp: BASE_HP[0], turrets: [null, null, null],
-    queue: [], qt: 0, armor: 0, eco: 0, spc: SPECIAL_CD * 0.5, aiT: 2, want: null, wantT: 0 };
+    queue: [], qt: 0, armor: 0, eco: 0, exp: 0, spc: SPECIAL_CD * 0.5, aiT: 2, want: null, wantT: 0 };
 }
 function makeState(diff) {
   return { t: 0, speed: G ? G.speed : 1, paused: false, over: null, started: true, diff, D: DIFF[diff],
@@ -392,7 +401,7 @@ function buyArmor(side) {
   const s = G.sides[side];
   if (s.armor >= ARMOR_MAX || s.gold < ARMOR_COST[s.armor]) return false;
   s.gold -= ARMOR_COST[s.armor]; s.armor++;
-  if (side === 0) { SFX.armor(); floatText(140, GY - 190, 'Armadura Nv ' + s.armor + ' (+' + Math.round(s.armor * ARMOR_STEP * 100) + '% defensa)', '#9fd8ff', 1.8); }
+  if (side === 0) { SFX.armor(); floatText(140, GY - 190, 'Muralla Nv ' + s.armor + ' (-' + Math.round(baseDef(0) * 100) + '% daño)', '#9fd8ff', 1.8); }
   return true;
 }
 function buyEco(side) {
@@ -400,6 +409,13 @@ function buyEco(side) {
   if (s.eco >= ECO_MAX || s.gold < ECO_COST[s.eco]) return false;
   s.gold -= ECO_COST[s.eco]; s.eco++;
   if (side === 0) { SFX.eco(); floatText(140, GY - 170, 'Economía Nv ' + s.eco + ' (+' + Math.round(s.eco * ECO_STEP * 100) + '% oro/s)', '#f2c14e', 1.8); }
+  return true;
+}
+function buyExp(side) {
+  const s = G.sides[side];
+  if (s.era >= 3 || s.exp >= EXP_MAX || s.gold < EXP_COST[s.exp]) return false;
+  s.gold -= EXP_COST[s.exp]; s.exp++;
+  if (side === 0) { SFX.xp(); floatText(140, GY - 150, 'Experiencia Nv ' + s.exp + ' (+' + Math.round(s.exp * EXP_STEP * 100) + '% XP)', '#6fc3ff', 1.8); }
   return true;
 }
 function oldestTurret(s) {
@@ -547,7 +563,7 @@ function hurtUnit(e, dmg, bySide, opts = {}) {
   if (e.hp <= 0) {
     e.dead = true;
     const s = G.sides[bySide], reward = Math.round(e.cost * S.general.killGold);
-    s.gold += reward; s.xp += Math.round(e.cost * S.general.killXp);
+    s.gold += reward; s.xp += Math.round(e.cost * S.general.killXp * (1 + s.exp * EXP_STEP));
     burst(e.x, GY - 22, ERAS[e.era].cloth, 10, 150, 0.6);
     burst(e.x, GY - 22, ERAS[e.era].skin, 5, 120, 0.5);
     if (bySide === 0) { SFX.coin(); floatText(e.x, GY - 56, '+' + reward, '#f2c14e'); }
@@ -556,7 +572,8 @@ function hurtUnit(e, dmg, bySide, opts = {}) {
 function hurtBase(side, dmg) {
   if (G.over) return;
   const s = G.sides[side];
-  s.hp -= G.sudden ? dmg * S.general.suddenMult : dmg;
+  const raw = G.sudden ? dmg * S.general.suddenMult : dmg;
+  s.hp -= raw * (1 - baseDef(side));
   SFX.baseHit();
   if (side === 0) G.shake = Math.min(6, G.shake + 1.5);
   if (s.hp <= 0) { s.hp = 0; endGame(side === 1 ? 'win' : 'lose'); }
@@ -654,6 +671,7 @@ function updateAI(dt) {
   const ts = turretStats(s.era);
   if (G.t > 40 && s.turrets.includes(null) && s.gold >= ts.cost + 40 && Math.random() < 0.35) { buyTurret(1); return; }
   if (D.armor && G.t > 25 && s.eco < ECO_MAX && s.gold >= ECO_COST[s.eco] + 50 && Math.random() < 0.25) { buyEco(1); return; }
+  if (D.armor && G.t > 35 && s.era < 3 && s.exp < EXP_MAX && s.gold >= EXP_COST[s.exp] + 60 && Math.random() < 0.22) { buyExp(1); return; }
   if (D.armor && G.t > 60 && s.armor < ARMOR_MAX && s.gold >= ARMOR_COST[s.armor] + 60 && Math.random() < 0.25) { buyArmor(1); return; }
   const old = oldestTurret(s);
   if (!s.turrets.includes(null) && old >= 0 && s.turrets[old].era < s.era && s.gold >= ts.cost * 2 && Math.random() < 0.3) { sellTurret(1); buyTurret(1); return; }
@@ -893,6 +911,16 @@ function drawBase(side) {
     ctx.fillStyle = Math.sin(G.t * 6) > 0 ? '#ff5d5d' : '#5a1f1f'; circ(52, GY - 211, 3);
     flag(20, GY - 162, side);
   }
+  // Refuerzo visual de armadura en la muralla (Nv 1 plata, Nv 2 oro, Nv 3 oro brillante)
+  if (s.armor > 0) {
+    const col = s.armor === 1 ? '#cfd6e0' : s.armor === 2 ? '#f2c14e' : '#fff0a6';
+    ctx.fillStyle = col;
+    ctx.fillRect(96, GY - 135, 5, 135);
+    ctx.strokeStyle = col; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(46, GY - 128); ctx.lineTo(58, GY - 128); ctx.lineTo(58, GY - 115); ctx.lineTo(52, GY - 109); ctx.lineTo(46, GY - 115); ctx.closePath(); ctx.stroke();
+    ctx.fillStyle = col; ctx.font = '700 9px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(s.armor), 52, GY - 119);
+  }
   // Daño visual progresivo en la base (grietas y fuego)
   const hpPct = s.hp / s.maxHp;
   if (hpPct < 0.75) {
@@ -974,7 +1002,7 @@ function drawWeapon(E, era, kind, atk) {
   }
 }
 function drawHuman(u, E, walk, atk, kind, legs) {
-  const era = u.era, bob = Math.abs(walk) * 1.5, armor = G.sides[u.side].armor;
+  const era = u.era, bob = Math.abs(walk) * 1.5;
   if (legs) { ctx.strokeStyle = E.pants; ctx.lineWidth = 4; line(-3, -14, -3 + walk * 5, 0); line(3, -14, 3 - walk * 5, 0); }
   else { ctx.strokeStyle = E.pants; ctx.lineWidth = 4; line(0, -14, 5, -5); }
   ctx.translate(0, -bob);
@@ -987,12 +1015,6 @@ function drawHuman(u, E, walk, atk, kind, legs) {
   ctx.strokeStyle = E.skin; ctx.lineWidth = 3; line(-2, -27, -6, -18);
   ctx.fillStyle = E.cloth; rr(-6, -31, 12, 18, 3); ctx.fill();
   ctx.fillStyle = TEAM[u.side]; ctx.fillRect(-6, -23, 12, 3);
-  // Indicador visual de mejora de armadura (Nv 1 plata, Nv 2 oro, Nv 3 oro brillante)
-  if (armor > 0) {
-    ctx.strokeStyle = armor === 1 ? '#cfd6e0' : armor === 2 ? '#f2c14e' : '#fff0a6';
-    ctx.lineWidth = armor === 3 ? 2 : 1.5;
-    rr(-6, -31, 12, 10, 3); ctx.stroke();
-  }
   ctx.fillStyle = E.skin; circ(0, -36, 5.5);
   if (era === 0) { ctx.fillStyle = E.hair; ctx.beginPath(); ctx.arc(0, -37, 6, Math.PI, 0); ctx.fill(); ctx.fillRect(-6, -37, 3, 6); ctx.fillStyle = TEAM[u.side]; ctx.fillRect(-6, -39, 12, 2); }
   else if (era === 1) { ctx.fillStyle = E.metal; ctx.beginPath(); ctx.arc(0, -37, 6.2, Math.PI, 0); ctx.fill(); ctx.fillRect(2, -37, 1.5, 5); ctx.fillStyle = TEAM[u.side]; ctx.fillRect(-2, -45, 4, 3); }
@@ -1220,7 +1242,7 @@ function updateUI() {
   for (let i = 0; i < NTYPES; i++) {
     const st = unitStats(p.era, i), b = $('u' + i);
     setT(b.children[0], st.name); setT(b.children[1], String(st.cost));
-    b.title = `Vida ${st.hp} · Daño ${st.dmg} · ${st.aps} ataques/seg · Defensa ${Math.round(defWithArmor(st.def, 0) * 100)}% · Alcance ${st.range}\n★ ${unitAbilityDesc(p.era, i)}`;
+    b.title = `Vida ${st.hp} · Daño ${st.dmg} · ${st.aps} ataques/seg · Defensa ${Math.round(Math.min(DEF_CAP, st.def) * 100)}% · Alcance ${st.range}\n★ ${unitAbilityDesc(p.era, i)}`;
     b.disabled = !ok || p.gold < st.cost || p.queue.length >= 5;
   }
   const ts = turretStats(p.era), tb = $('tur'), free = p.turrets.includes(null);
@@ -1229,10 +1251,10 @@ function updateUI() {
   tb.children[1].className = free ? 'c coinc' : 'c info';
   tb.disabled = !ok || !free || p.gold < ts.cost;
   const ab = $('arm'), maxed = p.armor >= ARMOR_MAX;
-  setT(ab.children[0], maxed ? 'Armadura máx.' : 'Armadura Nv ' + (p.armor + 1));
-  setT(ab.children[1], maxed ? '+' + Math.round(p.armor * ARMOR_STEP * 100) + '% defensa' : String(ARMOR_COST[p.armor]));
+  setT(ab.children[0], maxed ? 'Muralla máx.' : 'Muralla Nv ' + (p.armor + 1));
+  setT(ab.children[1], maxed ? '-' + Math.round(baseDef(0) * 100) + '% daño' : String(ARMOR_COST[p.armor]));
   ab.children[1].className = maxed ? 'c info' : 'c coinc';
-  ab.title = `Todos tus guerreros bloquean +${Math.round(ARMOR_STEP * 100)}% de daño por nivel`;
+  ab.title = `Refuerza solo tu muralla/base: reduce el daño recibido en ${Math.round(ARMOR_STEP * 100)}% por nivel`;
   ab.disabled = !ok || maxed || p.gold < ARMOR_COST[p.armor];
   const ec = $('eco'), ecoMax = p.eco >= ECO_MAX;
   setT(ec.children[0], ecoMax ? 'Economía máx.' : 'Economía Nv ' + (p.eco + 1));
@@ -1240,6 +1262,12 @@ function updateUI() {
   ec.children[1].className = ecoMax ? 'c info' : 'c coinc';
   ec.title = `Aumenta tus ingresos pasivos de oro +${Math.round(ECO_STEP * 100)}% por nivel`;
   ec.disabled = !ok || ecoMax || p.gold < ECO_COST[p.eco];
+  const xb = $('exp'), expMax = p.exp >= EXP_MAX, eraMax = p.era >= 3;
+  setT(xb.children[0], eraMax ? 'XP (era máx.)' : expMax ? 'XP máx.' : 'Experiencia Nv ' + (p.exp + 1));
+  setT(xb.children[1], eraMax ? 'Era máxima' : expMax ? '+' + Math.round(p.exp * EXP_STEP * 100) + '% XP' : String(EXP_COST[p.exp]));
+  xb.children[1].className = (eraMax || expMax) ? 'c info' : 'c coinc';
+  xb.title = `Aumenta la experiencia ganada por bajas +${Math.round(EXP_STEP * 100)}% por nivel`;
+  xb.disabled = !ok || eraMax || expMax || p.gold < EXP_COST[p.exp];
   const oi = oldestTurret(p), sb = $('sell');
   setT(sb.children[1], oi >= 0 ? '+' + Math.round(p.turrets[oi].cost * S.general.sellRefund) : '—');
   sb.disabled = !ok || oi < 0;
@@ -1267,6 +1295,7 @@ $('tur').onclick = () => act(() => buyTurret(0));
 $('sell').onclick = () => act(() => sellTurret(0));
 $('arm').onclick = () => act(() => buyArmor(0));
 $('eco').onclick = () => act(() => buyEco(0));
+$('exp').onclick = () => act(() => buyExp(0));
 $('evo').onclick = () => act(() => evolve(0));
 $('spc').onclick = () => act(() => useSpecial(0));
 $('spdBtn').onclick = () => { SFX.unlock(); SFX.click(); G.speed = G.speed === 1 ? 2 : G.speed === 2 ? 3 : 1; updateUI(); };
@@ -1343,6 +1372,7 @@ addEventListener('keydown', e => {
   else if (k === 'v') sellTurret(0);
   else if (k === 'a') buyArmor(0);
   else if (k === 'g') buyEco(0);
+  else if (k === 'x') buyExp(0);
   else if (k === 'e') evolve(0);
   else if (k === 'q') useSpecial(0);
   else return;

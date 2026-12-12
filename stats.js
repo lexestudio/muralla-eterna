@@ -319,6 +319,18 @@ window.STATS = {
    400,
    900
   ],
+  "ecoStep": 0.25,
+  "ecoCost": [
+   120,
+   320,
+   750
+  ],
+  "expStep": 0.25,
+  "expCost": [
+   120,
+   320,
+   750
+  ],
   "defCap": 0.6,
   "sellRefund": 0.5
  }

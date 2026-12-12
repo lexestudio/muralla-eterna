@@ -174,6 +174,12 @@ def main():
             return 0
         return pct(ws, g[label], 2, 1)
 
+    def gnum_opt(label, default, **kw):
+        return num(ws, g[label], 2, **kw) if label in g else default
+
+    def gpct_opt(label, default):
+        return pct(ws, g[label], 2, 5) if label in g else default
+
     general = {
         'startGold': gnum('Oro inicial', minimo=0),
         'killGold': gnum('Oro por baja (× costo)', minimo=0),
@@ -183,6 +189,10 @@ def main():
         'suddenMult': gnum('Muerte súbita: multiplicador de daño', minimo=1),
         'armorStep': gpct('Armadura: defensa por nivel'),
         'armorCost': [gnum(f'Armadura: costo nivel {i}', minimo=0, entero=True) for i in (1, 2, 3)],
+        'ecoStep': gpct_opt('Economía: bono por nivel', 0.25),
+        'ecoCost': [gnum_opt(f'Economía: costo nivel {i}', d, minimo=0, entero=True) for i, d in ((1, 120), (2, 320), (3, 750))],
+        'expStep': gpct_opt('Experiencia: bono por nivel', 0.25),
+        'expCost': [gnum_opt(f'Experiencia: costo nivel {i}', d, minimo=0, entero=True) for i, d in ((1, 120), (2, 320), (3, 750))],
         'defCap': gpct('Defensa máxima'),
         'sellRefund': gpct('Reembolso al vender torreta'),
     }
