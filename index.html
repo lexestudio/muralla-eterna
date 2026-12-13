@@ -761,6 +761,11 @@ const BG_IMGS = [0, 1, 2, 3].map(i => {
   img.src = 'assets/bg_' + i + '.jpg';
   return img;
 });
+const BASE_IMGS = [0, 1, 2, 3].map(i => {
+  const img = new Image();
+  img.src = 'assets/base_' + i + '.png';
+  return img;
+});
 function line(x1, y1, x2, y2) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
 function circ(x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
 function rr(x, y, w, h, r) {
@@ -805,7 +810,19 @@ function drawBase(side) {
   const s = G.sides[side], E = ERAS[s.era], era = s.era;
   ctx.save();
   if (side) { ctx.translate(W, 0); ctx.scale(-1, 1); }
-  if (era === 0) {
+  const img = BASE_IMGS[era];
+  if (img && img.complete && img.naturalWidth > 0) {
+    const bh = era === 3 ? 196 : 176;
+    const bw = Math.round(bh * (img.naturalWidth / img.naturalHeight));
+    const bx = -12, by = GY - bh + 6;
+    // Sombra de contacto en el suelo
+    ctx.fillStyle = 'rgba(0,0,0,.28)';
+    ctx.beginPath(); ctx.ellipse(bx + bw * 0.52, GY + 4, bw * 0.48, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.drawImage(img, bx, by, bw, bh);
+    // Bandera del equipo ondeando encima
+    const fp = [[44, GY - 156], [42, GY - 166], [46, GY - 166], [30, GY - 158]][era];
+    flag(fp[0], fp[1], side);
+  } else if (era === 0) {
     ctx.fillStyle = E.stone2; ctx.beginPath(); ctx.moveTo(-10, GY);
     ctx.quadraticCurveTo(10, GY - 180, 66, GY - 145); ctx.quadraticCurveTo(118, GY - 112, 114, GY); ctx.fill();
     ctx.fillStyle = E.stone; ctx.beginPath(); ctx.moveTo(-10, GY);
