@@ -877,15 +877,40 @@ function drawBase(side) {
     ctx.fillStyle = Math.sin(G.t * 6) > 0 ? '#ff5d5d' : '#5a1f1f'; circ(52, GY - 211, 3);
     flag(20, GY - 162, side);
   }
-  // Refuerzo visual de armadura en la muralla (Nv 1 plata, Nv 2 oro, Nv 3 oro brillante)
+  // Barrera circular envolviendo la base según el nivel de Muralla (Nv 1 celeste, Nv 2 oro, Nv 3 oro brillante)
   if (s.armor > 0) {
-    const col = s.armor === 1 ? '#cfd6e0' : s.armor === 2 ? '#f2c14e' : '#fff0a6';
-    ctx.fillStyle = col;
-    ctx.fillRect(96, GY - 135, 5, 135);
-    ctx.strokeStyle = col; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(46, GY - 128); ctx.lineTo(58, GY - 128); ctx.lineTo(58, GY - 115); ctx.lineTo(52, GY - 109); ctx.lineTo(46, GY - 115); ctx.closePath(); ctx.stroke();
-    ctx.fillStyle = col; ctx.font = '700 9px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(String(s.armor), 52, GY - 119);
+    const col = s.armor === 1 ? '#8fd3ff' : s.armor === 2 ? '#f2c14e' : '#fff0a6';
+    const pulse = 0.5 + 0.5 * Math.sin(G.t * 3.5 + side);
+    const cx = 64, cy = GY - 76, r = 114;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(-40, 0, 260, GY + 8); ctx.clip();
+    // Relleno radial sutil (transparente al centro, luminoso hacia el borde)
+    const rg = ctx.createRadialGradient(cx, cy, r * 0.45, cx, cy, r);
+    rg.addColorStop(0, 'rgba(255,255,255,0)');
+    rg.addColorStop(0.75, 'rgba(255,255,255,0.03)');
+    rg.addColorStop(1, col);
+    ctx.globalAlpha = 0.14 + s.armor * 0.05 + pulse * 0.04;
+    ctx.fillStyle = rg;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+    // Halo exterior suave
+    ctx.globalAlpha = 0.25 + pulse * 0.15;
+    ctx.strokeStyle = col; ctx.lineWidth = 6 + s.armor * 1.5;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    // Borde principal nítido
+    ctx.globalAlpha = 0.72 + pulse * 0.2;
+    ctx.strokeStyle = col; ctx.lineWidth = 2 + s.armor * 0.6;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+    // Emblema compacto con el nivel en el borde superior del domo
+    ctx.save();
+    ctx.translate(142, GY - 154);
+    if (side) ctx.scale(-1, 1);
+    ctx.fillStyle = 'rgba(15,18,26,.8)';
+    ctx.beginPath(); ctx.moveTo(-7, -8); ctx.lineTo(7, -8); ctx.lineTo(7, 2); ctx.lineTo(0, 9); ctx.lineTo(-7, 2); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.fillStyle = col; ctx.font = '700 10px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(s.armor), 0, -1);
+    ctx.restore();
   }
   // Daño visual progresivo en la base (grietas y fuego)
   const hpPct = s.hp / s.maxHp;
