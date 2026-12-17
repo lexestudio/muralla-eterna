@@ -376,8 +376,8 @@ function goldPerSec(side) {
   return S.eras[s.era].goldPerSec * (1 + s.eco * ECO_STEP) * (side ? G.D.inc : 1);
 }
 function unitAbilityDesc(era, type) {
-  if (type === 0) return 'Crítico: 20% prob. de ×1.6 daño';
-  if (type === 1) return 'Perforación: ignora 40% de defensa';
+  if (type === 0) return 'Rompearmaduras: ignora 50% de defensa + 20% prob. de crítico (×1.6)';
+  if (type === 1) return 'Tiro a retaguardia: 35% prob. de disparar a un enemigo detrás del frente';
   if (type === 2) return era < 2 ? 'Embestida: empuja y golpea en hendidura' : 'Explosivo: daño en área al impactar';
   return 'Escudo: -25% daño de proyectiles e inmune a empuje';
 }
@@ -551,9 +551,26 @@ function attack(u, target) {
     const kind = u.era === 0 ? 'rock' : u.era === 1 ? 'arrow' : u.era === 2 ? (u.type === 2 ? 'ball' : 'bullet') : 'laser';
     const ox = u.x + dir * (u.type === 2 ? 28 : 16);
     const oy = GY - (u.type === 2 ? (u.era === 3 ? 37 : 15) : 28);
-    // Habilidades de proyectil: Distancia perfora 40% defensa; Pesado (era 2-3) hace daño en área
-    const extra = u.type === 1 ? { pierce: 0.4 } : u.type === 2 ? { splash: 46, splashMult: 0.55, era: u.era } : {};
-    G.projs.push(mkProj(ox, oy, target, u.side, u.dmg, kind, extra));
+    let actualTarget = target, extra = {};
+    // Distancia (tipo 1): 35% prob. de disparar por encima del frente a un enemigo de retaguardia
+    if (u.type === 1 && target !== 'base' && Math.random() < 0.35) {
+      const back = [];
+      for (const e of G.units) {
+        if (e === target || e.dead || e.side === u.side) continue;
+        const d = (e.x - u.x) * dir;
+        if (d <= 0) continue;
+        const g = d - (e.w + u.w) / 2;
+        if (g <= u.range + 90) back.push({ e, g });
+      }
+      if (back.length) {
+        back.sort((a, b) => (b.e.type === 1 ? 1 : 0) - (a.e.type === 1 ? 1 : 0) || a.g - b.g);
+        actualTarget = back[0].e;
+        extra = { snipe: true };
+      }
+    } else if (u.type === 2) {
+      extra = { splash: 46, splashMult: 0.55, era: u.era };
+    }
+    G.projs.push(mkProj(ox, oy, actualTarget, u.side, u.dmg, kind, extra));
     SFX.proj(kind);
     if (u.era >= 2) {
       const col = u.era === 3 ? '#4ff0ff' : '#ffd27a';
@@ -562,7 +579,8 @@ function attack(u, target) {
     }
   } else {
     let dmg = u.dmg, isCrit = false;
-    // Cuerpo a cuerpo (tipo 0): 20% prob. de golpe crítico (×1.6 daño)
+    // Cuerpo a cuerpo (tipo 0): ignora 50% de defensa enemiga + 20% prob. de crítico (×1.6 daño)
+    const opts = u.type === 0 ? { pierce: 0.5 } : {};
     if (u.type === 0 && Math.random() < 0.2) {
       dmg *= 1.6; isCrit = true;
       SFX.crit();
@@ -572,7 +590,7 @@ function attack(u, target) {
     if (target === 'base') {
       hurtBase(1 - u.side, dmg);
     } else {
-      hurtUnit(target, dmg, u.side);
+      hurtUnit(target, dmg, u.side, opts);
       // Pesado cuerpo a cuerpo (tipo 2, eras 0-1): embestida con empuje + hendidura
       if (u.type === 2) {
         if (!target.dead && target.type !== 3) {
@@ -659,7 +677,8 @@ function updateProjs(dt) {
       continue;
     }
     p.vx = dx / d; p.vy = dy / d; p.x += p.vx * step; p.y += p.vy * step; p.trav += step;
-    p.dy = p.y - Math.sin(Math.PI * (p.trav / (p.trav + d))) * PARC[p.kind];
+    const arc = PARC[p.kind] + (p.snipe ? (PARC[p.kind] > 0 ? 18 : 10) : 0);
+    p.dy = p.y - Math.sin(Math.PI * (p.trav / (p.trav + d))) * arc;
   }
   G.projs = G.projs.filter(p => !p.done);
 }
@@ -1443,7 +1462,7 @@ function showStart() {
     <h1>Muralla Eterna</h1>
     <p>Defiende tu base a través de las eras y destruye la base enemiga.</p>
     <ul>
-      <li>Entrena guerreros con <b>habilidades únicas</b> (crítico, perforación, embestida/área y escudo).</li>
+      <li>Entrena guerreros con <b>habilidades únicas</b> (rompearmaduras, tiro a retaguardia, embestida/área y escudo).</li>
       <li>Invierte en <b>Economía</b>, <b>Experiencia</b>, <b>Muralla</b> y <b>torretas</b>.</li>
       <li>Usa la <b>postura táctica (D)</b> para reagrupar tropas frente a tu base o lanzar el ataque.</li>
       <li>Con suficiente XP, <b>evoluciona</b> y desata tu <b>ataque especial</b>.</li>
