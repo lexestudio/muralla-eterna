@@ -193,6 +193,13 @@ def main():
         'ecoCost': [gnum_opt(f'Economía: costo nivel {i}', d, minimo=0, entero=True) for i, d in ((1, 120), (2, 320), (3, 750))],
         'expStep': gpct_opt('Experiencia: bono por nivel', 0.25),
         'expCost': [gnum_opt(f'Experiencia: costo nivel {i}', d, minimo=0, entero=True) for i, d in ((1, 120), (2, 320), (3, 750))],
+        'meleePierce': gpct_opt('Cuerpo a cuerpo: penetración de defensa', 0.5),
+        'meleeCritChance': gpct_opt('Cuerpo a cuerpo: prob. crítico', 0.2),
+        'meleeCritMult': gnum_opt('Cuerpo a cuerpo: mult. crítico', 1.6, minimo=1),
+        'rangedSnipeChance': gpct_opt('Distancia: prob. tiro a retaguardia', 0.35),
+        'heavySplashMult': gpct_opt('Pesado: daño en área (eras 3-4)', 0.55),
+        'heavyCleaveMult': gpct_opt('Pesado: daño hendidura (eras 1-2)', 0.35),
+        'tankRangedBlock': gpct_opt('Tanque: reducción contra proyectiles', 0.25),
         'defCap': gpct('Defensa máxima'),
         'sellRefund': gpct('Reembolso al vender torreta'),
     }

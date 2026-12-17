@@ -298,6 +298,13 @@ function buildStats(t) {
     ecoCost: [120, 320, 750].map((d, i) => Math.round(gNOpt(`Economía: costo nivel ${i + 1}`, 0, d))),
     expStep: gPOpt('Experiencia: bono por nivel', 0.25),
     expCost: [120, 320, 750].map((d, i) => Math.round(gNOpt(`Experiencia: costo nivel ${i + 1}`, 0, d))),
+    meleePierce: gPOpt('Cuerpo a cuerpo: penetración de defensa', 0.5),
+    meleeCritChance: gPOpt('Cuerpo a cuerpo: prob. crítico', 0.2),
+    meleeCritMult: gNOpt('Cuerpo a cuerpo: mult. crítico', 1, 1.6),
+    rangedSnipeChance: gPOpt('Distancia: prob. tiro a retaguardia', 0.35),
+    heavySplashMult: gPOpt('Pesado: daño en área (eras 3-4)', 0.55),
+    heavyCleaveMult: gPOpt('Pesado: daño hendidura (eras 1-2)', 0.35),
+    tankRangedBlock: gPOpt('Tanque: reducción contra proyectiles', 0.25),
     defCap: gP('Defensa máxima'), sellRefund: gP('Reembolso al vender torreta'),
   };
   return { stats: { eras, units, turrets, specials, diff, general }, errors };
@@ -331,6 +338,7 @@ const W = 1200, H = 420, GY = 350, BW = 110;
 const FRONT = [BW, W - BW], SPAWN = [BW - 8, W - BW + 8];
 const TEAM = ['#3d8bfd', '#e5484d'];
 const NTYPES = 4;                       // 0 cuerpo a cuerpo, 1 distancia, 2 pesado, 3 tanque
+const UNIT_ORDER = [0, 1, 3, 2];        // orden en botones/teclas 1-4: melee, distancia, tanque, pesado
 const WIDTH = [20, 20, 40, 24];         // tamaño físico de cada tipo (para choques)
 const BASE_HP = S.eras.map(e => e.baseHp);
 const XP_NEED = S.eras.map((e, i) => (i < 3 ? e.xpNext : Infinity));
@@ -375,11 +383,18 @@ function goldPerSec(side) {
   const s = G.sides[side];
   return S.eras[s.era].goldPerSec * (1 + s.eco * ECO_STEP) * (side ? G.D.inc : 1);
 }
+const MELEE_PIERCE = S.general.meleePierce ?? 0.5;
+const MELEE_CRIT_CHANCE = S.general.meleeCritChance ?? 0.2;
+const MELEE_CRIT_MULT = S.general.meleeCritMult ?? 1.6;
+const RANGED_SNIPE_CHANCE = S.general.rangedSnipeChance ?? 0.35;
+const HEAVY_SPLASH_MULT = S.general.heavySplashMult ?? 0.55;
+const HEAVY_CLEAVE_MULT = S.general.heavyCleaveMult ?? 0.35;
+const TANK_RANGED_BLOCK = S.general.tankRangedBlock ?? 0.25;
 function unitAbilityDesc(era, type) {
-  if (type === 0) return 'Rompearmaduras: ignora 50% de defensa + 20% prob. de crítico (×1.6)';
-  if (type === 1) return 'Tiro a retaguardia: 35% prob. de disparar a un enemigo detrás del frente';
-  if (type === 2) return era < 2 ? 'Embestida: empuja y golpea en hendidura' : 'Explosivo: daño en área al impactar';
-  return 'Escudo: -25% daño de proyectiles e inmune a empuje';
+  if (type === 0) return `Rompearmaduras: ignora ${Math.round(MELEE_PIERCE * 100)}% de defensa + ${Math.round(MELEE_CRIT_CHANCE * 100)}% prob. de crítico (×${MELEE_CRIT_MULT})`;
+  if (type === 1) return `Tiro a retaguardia: ${Math.round(RANGED_SNIPE_CHANCE * 100)}% prob. de disparar a un enemigo detrás del frente`;
+  if (type === 2) return era < 2 ? `Embestida: empuja y hace ${Math.round(HEAVY_CLEAVE_MULT * 100)}% daño en hendidura` : `Explosivo: ${Math.round(HEAVY_SPLASH_MULT * 100)}% daño en área al impactar`;
+  return `Escudo: -${Math.round(TANK_RANGED_BLOCK * 100)}% daño de proyectiles e inmune a empuje`;
 }
 const SLOTS = [{ x: 84, y: GY - 120 }, { x: 60, y: GY - 160 }, { x: 102, y: GY - 80 }];
 const DIFF = S.diff;
@@ -552,8 +567,8 @@ function attack(u, target) {
     const ox = u.x + dir * (u.type === 2 ? 28 : 16);
     const oy = GY - (u.type === 2 ? (u.era === 3 ? 37 : 15) : 28);
     let actualTarget = target, extra = {};
-    // Distancia (tipo 1): 35% prob. de disparar por encima del frente a un enemigo de retaguardia
-    if (u.type === 1 && target !== 'base' && Math.random() < 0.35) {
+    // Distancia (tipo 1): prob. de disparar por encima del frente a un enemigo de retaguardia
+    if (u.type === 1 && target !== 'base' && Math.random() < RANGED_SNIPE_CHANCE) {
       const back = [];
       for (const e of G.units) {
         if (e === target || e.dead || e.side === u.side) continue;
@@ -568,7 +583,7 @@ function attack(u, target) {
         extra = { snipe: true };
       }
     } else if (u.type === 2) {
-      extra = { splash: 46, splashMult: 0.55, era: u.era };
+      extra = { splash: 46, splashMult: HEAVY_SPLASH_MULT, era: u.era };
     }
     G.projs.push(mkProj(ox, oy, actualTarget, u.side, u.dmg, kind, extra));
     SFX.proj(kind);
@@ -579,10 +594,10 @@ function attack(u, target) {
     }
   } else {
     let dmg = u.dmg, isCrit = false;
-    // Cuerpo a cuerpo (tipo 0): ignora 50% de defensa enemiga + 20% prob. de crítico (×1.6 daño)
-    const opts = u.type === 0 ? { pierce: 0.5 } : {};
-    if (u.type === 0 && Math.random() < 0.2) {
-      dmg *= 1.6; isCrit = true;
+    // Cuerpo a cuerpo (tipo 0): penetración de defensa + prob. de crítico
+    const opts = u.type === 0 ? { pierce: MELEE_PIERCE } : {};
+    if (u.type === 0 && Math.random() < MELEE_CRIT_CHANCE) {
+      dmg *= MELEE_CRIT_MULT; isCrit = true;
       SFX.crit();
       burst(u.x + dir * (u.w / 2 + 6), GY - 28, '#ffd36b', 7, 130, 0.28);
       if (u.side === 0) floatText(target === 'base' ? FRONT[1] - 20 : target.x, GY - 48, '¡CRIT!', '#ffd36b', 0.75);
@@ -598,7 +613,7 @@ function attack(u, target) {
         }
         for (const e of G.units) {
           if (e === target || e.dead || e.side === u.side) continue;
-          if (Math.abs(e.x - target.x) < 28) hurtUnit(e, dmg * 0.35, u.side);
+          if (Math.abs(e.x - target.x) < 28) hurtUnit(e, dmg * HEAVY_CLEAVE_MULT, u.side);
         }
         addRing(target.x, GY - 20, 24, '#ffd27a', 0.22);
       }
@@ -611,9 +626,9 @@ function hurtUnit(e, dmg, bySide, opts = {}) {
   if (e.dead) return;
   const effDef = unitDef(e) * (1 - (opts.pierce || 0));
   let finalDmg = dmg * (1 - effDef);
-  // Tanque (tipo 3): su escudo reduce 25% adicional el daño de proyectiles
+  // Tanque (tipo 3): su escudo reduce daño adicional de proyectiles
   if (e.type === 3 && opts.ranged) {
-    finalDmg *= 0.75;
+    finalDmg *= (1 - TANK_RANGED_BLOCK);
     const sx = e.x + (e.side ? -12 : 12);
     burst(sx, GY - 26, '#8fd3ff', 4, 80, 0.2);
     addRing(sx, GY - 26, 16, '#8fd3ff', 0.18);
@@ -1364,11 +1379,11 @@ function updateUI() {
   $('xpFill').style.width = (p.era >= 3 ? 100 : Math.min(100, (p.xp - prev) / (need - prev) * 100)) + '%';
   setT($('xpTxt'), p.era >= 3 ? 'XP máx.' : Math.floor(p.xp) + ' / ' + need + ' XP');
   for (let i = 0; i < NTYPES; i++) {
-    const st = unitStats(p.era, i), b = $('u' + i);
-    const ico = b.querySelector('.ico'), src = 'assets/u_' + p.era + '_' + i + '.png';
+    const ty = UNIT_ORDER[i], st = unitStats(p.era, ty), b = $('u' + i);
+    const ico = b.querySelector('.ico'), src = 'assets/u_' + p.era + '_' + ty + '.png';
     if (ico && ico.getAttribute('src') !== src) ico.setAttribute('src', src);
     setT(b.querySelector('.n'), st.name); setT(b.querySelector('.c'), String(st.cost));
-    b.title = `Vida ${st.hp} · Daño ${st.dmg} · ${st.aps} ataques/seg · Defensa ${Math.round(Math.min(DEF_CAP, st.def) * 100)}% · Alcance ${st.range}\n★ ${unitAbilityDesc(p.era, i)}`;
+    b.title = `Vida ${st.hp} · Daño ${st.dmg} · ${st.aps} ataques/seg · Defensa ${Math.round(Math.min(DEF_CAP, st.def) * 100)}% · Alcance ${st.range}\n★ ${unitAbilityDesc(p.era, ty)}`;
     b.disabled = !ok || p.gold < st.cost || p.queue.length >= 5;
   }
   const ts = turretStats(p.era), tb = $('tur'), free = p.turrets.includes(null);
@@ -1426,10 +1441,10 @@ function updateUI() {
   setT($('pauseBtn'), G.paused ? '▶' : 'II');
 }
 function act(fn) { SFX.unlock(); if (canAct()) { fn(); updateUI(); } }
-$('u0').onclick = () => act(() => buyUnit(0, 0));
-$('u1').onclick = () => act(() => buyUnit(0, 1));
-$('u2').onclick = () => act(() => buyUnit(0, 2));
-$('u3').onclick = () => act(() => buyUnit(0, 3));
+$('u0').onclick = () => act(() => buyUnit(0, UNIT_ORDER[0]));
+$('u1').onclick = () => act(() => buyUnit(0, UNIT_ORDER[1]));
+$('u2').onclick = () => act(() => buyUnit(0, UNIT_ORDER[2]));
+$('u3').onclick = () => act(() => buyUnit(0, UNIT_ORDER[3]));
 $('tur').onclick = () => act(() => buyTurret(0));
 $('sell').onclick = () => act(() => sellTurret(0));
 $('stance').onclick = () => act(() => toggleStance());
@@ -1525,7 +1540,7 @@ addEventListener('keydown', e => {
   if (k === 'm') { SFX.toggle(); updateUI(); return; }
   if (k === ' ' || k === 'p' || k === 'escape') { togglePause(); e.preventDefault(); return; }
   if (!canAct()) return;
-  if (k >= '1' && k <= String(NTYPES) && k.length === 1) buyUnit(0, +k - 1);
+  if (k >= '1' && k <= String(NTYPES) && k.length === 1) buyUnit(0, UNIT_ORDER[+k - 1]);
   else if (k === 't') buyTurret(0);
   else if (k === 'v') sellTurret(0);
   else if (k === 'd') toggleStance();

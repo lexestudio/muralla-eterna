@@ -331,6 +331,13 @@ window.STATS = {
    320,
    750
   ],
+  "meleePierce": 0.5,
+  "meleeCritChance": 0.2,
+  "meleeCritMult": 1.6,
+  "rangedSnipeChance": 0.35,
+  "heavySplashMult": 0.55,
+  "heavyCleaveMult": 0.35,
+  "tankRangedBlock": 0.25,
   "defCap": 0.6,
   "sellRefund": 0.5
  }
