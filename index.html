@@ -24,21 +24,35 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-famil
 .big.danger{background:var(--red)}
 #wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 6px}
 canvas{display:block;border-radius:10px}
-#controls{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;padding:6px 10px calc(8px + env(safe-area-inset-bottom))}
-.b{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:6px;min-height:50px;font:inherit;font-size:13px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1;text-align:center}
-.b .c{font-size:12px;color:var(--gold);font-weight:700}
+#controls{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px;padding:6px 10px calc(8px + env(safe-area-inset-bottom))}
+.b{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:5px 4px;min-height:62px;font:inherit;font-size:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1;text-align:center}
+.b .ico{height:24px;width:auto;max-width:44px;object-fit:contain;display:block;font-size:17px;line-height:24px;pointer-events:none}
+.b .n{font-weight:600;font-size:11.5px}
+.b .c{font-size:11.5px;color:var(--gold);font-weight:700}
 .b .c.coinc::before{content:"";display:inline-block;width:.75em;height:.75em;border-radius:50%;background:var(--gold);margin-right:4px;vertical-align:-1px}
 .b .c.info{color:var(--muted);font-weight:500}
-.b .k{font-size:10px;color:var(--muted)}
+.b .k{font-size:9.5px;color:var(--muted)}
 .b:not(:disabled):active{transform:translateY(1px);background:var(--panel2)}
 .b:disabled{opacity:.42;cursor:default}
 .b.evo:not(:disabled){border-color:var(--xp);animation:pulse 1.2s infinite}
 .b.evo:not(:disabled) .c{color:var(--xp)}
 @keyframes pulse{50%{background:#244a66}}
 .b.spc:not(:disabled){border-color:#a970ff}
+.b.def{border-color:var(--blue);background:#1b2c44}
+.b.def .c{color:var(--xp)}
 .ov{position:fixed;inset:0;background:#0b0c10d0;display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
+.ov.cover{background:linear-gradient(180deg,rgba(10,12,18,.58),rgba(10,12,18,.82)),url('assets/cover.jpg') center/cover no-repeat}
 .ov.hide{display:none}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;max-width:460px;width:100%;max-height:100%;overflow:auto;text-align:center}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;max-width:480px;width:100%;max-height:100%;overflow:auto;text-align:center;box-shadow:0 16px 48px rgba(0,0,0,.55)}
+.ov.cover .card{background:rgba(22,25,35,.86);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.hero{width:100%;height:128px;object-fit:cover;border-radius:10px;margin-bottom:10px;border:1px solid var(--line);display:block}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 14px;text-align:left}
+.stat{background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+.stat small{display:block;font-size:11px;color:var(--muted)}
+.stat b{font-size:16px;color:var(--text)}
+.rec{display:inline-block;background:rgba(242,193,78,.16);border:1px solid var(--gold);color:var(--gold);font-size:12px;font-weight:700;padding:3px 10px;border-radius:20px;margin-bottom:8px}
+.recs{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px;font-size:11px;color:var(--muted)}
+.recs span{background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:8px;padding:3px 8px}
 .card h1{margin:0 0 4px;font-size:28px}
 .card p{color:var(--muted);margin:6px 0 12px;font-size:14px;line-height:1.4}
 .card ul{text-align:left;color:var(--muted);font-size:13px;line-height:1.5;padding-left:18px;margin:8px 0 14px}
@@ -48,7 +62,7 @@ canvas{display:block;border-radius:10px}
 .big.alt{background:var(--panel2);border:1px solid var(--line)}
 #rot{display:none;font-size:12px;color:var(--muted);text-align:center;padding:2px}
 @media (orientation:portrait) and (max-width:700px){#rot{display:block}}
-@media (max-height:500px){#hud{padding:3px 10px;font-size:13px}.b{min-height:40px;padding:3px}.b .k{display:none}#controls{gap:4px;padding-top:4px}.card{padding:12px}.card ul{display:none}}
+@media (max-height:500px){#hud{padding:3px 10px;font-size:13px}.b{min-height:44px;padding:3px}.b .ico{height:18px;font-size:14px;line-height:18px}.b .k{display:none}#controls{gap:4px;padding-top:4px}.card{padding:12px}.hero{height:84px}.card ul{display:none}}
 </style>
 </head>
 <body>
@@ -66,17 +80,18 @@ canvas{display:block;border-radius:10px}
   <div id="rot">Gira el teléfono en horizontal para jugar mejor</div>
   <div id="wrap"><canvas id="cv"></canvas></div>
   <div id="controls">
-    <button class="b" id="u0"><span class="n"></span><span class="c coinc"></span><span class="k">tecla 1</span></button>
-    <button class="b" id="u1"><span class="n"></span><span class="c coinc"></span><span class="k">tecla 2</span></button>
-    <button class="b" id="u2"><span class="n"></span><span class="c coinc"></span><span class="k">tecla 3</span></button>
-    <button class="b" id="u3"><span class="n"></span><span class="c coinc"></span><span class="k">tecla 4</span></button>
-    <button class="b" id="tur"><span class="n"></span><span class="c coinc"></span><span class="k">tecla T</span></button>
-    <button class="b" id="arm"><span class="n"></span><span class="c coinc"></span><span class="k">tecla A</span></button>
-    <button class="b" id="eco"><span class="n"></span><span class="c coinc"></span><span class="k">tecla G</span></button>
-    <button class="b" id="exp"><span class="n"></span><span class="c coinc"></span><span class="k">tecla X</span></button>
-    <button class="b" id="sell"><span class="n">Vender torreta</span><span class="c"></span><span class="k">tecla V</span></button>
-    <button class="b evo" id="evo"><span class="n">Evolucionar</span><span class="c info"></span><span class="k">tecla E</span></button>
-    <button class="b spc" id="spc"><span class="n"></span><span class="c info"></span><span class="k">tecla Q</span></button>
+    <button class="b" id="u0"><img class="ico" alt=""><span class="n"></span><span class="c coinc"></span><span class="k">tecla 1</span></button>
+    <button class="b" id="u1"><img class="ico" alt=""><span class="n"></span><span class="c coinc"></span><span class="k">tecla 2</span></button>
+    <button class="b" id="u2"><img class="ico" alt=""><span class="n"></span><span class="c coinc"></span><span class="k">tecla 3</span></button>
+    <button class="b" id="u3"><img class="ico" alt=""><span class="n"></span><span class="c coinc"></span><span class="k">tecla 4</span></button>
+    <button class="b" id="tur"><img class="ico" alt=""><span class="n"></span><span class="c coinc"></span><span class="k">tecla T</span></button>
+    <button class="b" id="arm"><span class="ico">🛡️</span><span class="n"></span><span class="c coinc"></span><span class="k">tecla A</span></button>
+    <button class="b" id="eco"><span class="ico">💰</span><span class="n"></span><span class="c coinc"></span><span class="k">tecla G</span></button>
+    <button class="b" id="exp"><span class="ico">✨</span><span class="n"></span><span class="c coinc"></span><span class="k">tecla X</span></button>
+    <button class="b" id="sell"><span class="ico">💸</span><span class="n">Vender torreta</span><span class="c"></span><span class="k">tecla V</span></button>
+    <button class="b" id="stance"><span class="ico">⚔️</span><span class="n">Postura</span><span class="c info"></span><span class="k">tecla D</span></button>
+    <button class="b evo" id="evo"><span class="ico">⬆️</span><span class="n">Evolucionar</span><span class="c info"></span><span class="k">tecla E</span></button>
+    <button class="b spc" id="spc"><span class="ico">☄️</span><span class="n"></span><span class="c info"></span><span class="k">tecla Q</span></button>
   </div>
 </div>
 <div id="ov" class="ov"><div class="card" id="card"><p>Cargando estadísticas…</p></div></div>
@@ -369,6 +384,21 @@ function unitAbilityDesc(era, type) {
 const SLOTS = [{ x: 84, y: GY - 120 }, { x: 60, y: GY - 160 }, { x: 102, y: GY - 80 }];
 const DIFF = S.diff;
 
+// ====== Récords (localStorage) ======
+function loadRecords() {
+  try { return JSON.parse(localStorage.getItem('me_records') || '{}') || {}; } catch { return {}; }
+}
+function saveWinRecord(diff, timeSec) {
+  const recs = loadRecords();
+  const r = recs[diff] || { wins: 0, best: null };
+  r.wins++;
+  const isNewBest = r.best === null || timeSec < r.best;
+  if (isNewBest) r.best = timeSec;
+  recs[diff] = r;
+  try { localStorage.setItem('me_records', JSON.stringify(recs)); } catch {}
+  return isNewBest;
+}
+
 // ====== Estado ======
 let G = null;
 function mkSide(s) {
@@ -377,9 +407,16 @@ function mkSide(s) {
 }
 function makeState(diff) {
   return { t: 0, speed: G ? G.speed : 1, paused: false, over: null, started: true, diff, D: DIFF[diff],
+    stance: 'attack', stats: { kills: 0, lost: 0, gold: 0, baseDmg: 0 }, newRecord: false,
     sides: [mkSide(0), mkSide(1)], units: [], projs: [], parts: [], texts: [], rings: [], scars: [], flashes: [], shake: 0, banner: null };
 }
 function newGame(diff) { SFX.unlock(); SFX.click(); G = makeState(diff); hideOv(); updateUI(); }
+function toggleStance() {
+  G.stance = G.stance === 'attack' ? 'defend' : 'attack';
+  SFX.click();
+  floatText(FRONT[0] + 155, GY - 90, G.stance === 'defend' ? '🛡️ Posición defensiva' : '⚔️ ¡Al ataque!', G.stance === 'defend' ? '#6fc3ff' : '#ffd36b', 1.4);
+  return true;
+}
 
 // ====== Acciones ======
 function canAct() { return G && G.started && !G.paused && !G.over; }
@@ -426,8 +463,9 @@ function oldestTurret(s) {
 function sellTurret(side) {
   const s = G.sides[side], i = oldestTurret(s);
   if (i < 0) return false;
-  s.gold += Math.round(s.turrets[i].cost * S.general.sellRefund); s.turrets[i] = null;
-  if (side === 0) SFX.sell();
+  const refund = Math.round(s.turrets[i].cost * S.general.sellRefund);
+  s.gold += refund; s.turrets[i] = null;
+  if (side === 0) { G.stats.gold += refund; SFX.sell(); }
   return true;
 }
 function evolve(side) {
@@ -497,10 +535,11 @@ function updateUnits(dt) {
       const d = (f.x - u.x) * dir;
       if (d > 0 && d - (f.w + u.w) / 2 < 3) { blocked = true; break; }
     }
+    const hold = u.side === 0 && G.stance === 'defend' && u.x >= FRONT[0] + 150;
     if (gap <= u.range) {
       u.moving = false;
       if (u.cd <= 0) { attack(u, target); u.cd = u.rate; }
-    } else if (!blocked) { u.x += dir * u.speed * dt; u.moving = true; }
+    } else if (!blocked && !hold) { u.x += dir * u.speed * dt; u.moving = true; }
     else u.moving = false;
   }
   G.units = G.units.filter(u => !u.dead);
@@ -568,14 +607,17 @@ function hurtUnit(e, dmg, bySide, opts = {}) {
     s.gold += reward; s.xp += Math.round(e.cost * S.general.killXp * (1 + s.exp * EXP_STEP));
     burst(e.x, GY - 22, ERAS[e.era].cloth, 10, 150, 0.6);
     burst(e.x, GY - 22, ERAS[e.era].skin, 5, 120, 0.5);
-    if (bySide === 0) { SFX.coin(); floatText(e.x, GY - 56, '+' + reward, '#f2c14e'); }
+    if (bySide === 0) { G.stats.kills++; G.stats.gold += reward; SFX.coin(); floatText(e.x, GY - 56, '+' + reward, '#f2c14e'); }
+    else G.stats.lost++;
   }
 }
 function hurtBase(side, dmg) {
   if (G.over) return;
   const s = G.sides[side];
   const raw = G.sudden ? dmg * S.general.suddenMult : dmg;
-  s.hp -= raw * (1 - baseDef(side));
+  const dealt = raw * (1 - baseDef(side));
+  s.hp -= dealt;
+  if (side === 1) G.stats.baseDmg += dealt;
   SFX.baseHit();
   if (side === 0) G.shake = Math.min(6, G.shake + 1.5);
   if (s.hp <= 0) { s.hp = 0; endGame(side === 1 ? 'win' : 'lose'); }
@@ -698,7 +740,9 @@ function update(dt) {
     SFX.sudden();
   }
   for (const s of G.sides) {
-    s.gold += goldPerSec(s.s) * dt;
+    const inc = goldPerSec(s.s) * dt;
+    s.gold += inc;
+    if (s.s === 0) G.stats.gold += inc;
     s.spc = Math.max(0, s.spc - dt);
     updateQueue(s, dt);
     updateTurrets(s, dt);
@@ -744,7 +788,8 @@ function updateFx(dt) {
 function endGame(res, reason = 'base') {
   if (G.over) return;
   G.over = res; G.endT = G.t; G.reason = reason;
-  if (res === 'win') SFX.win(); else if (res === 'lose') SFX.lose();
+  if (res === 'win') { G.newRecord = saveWinRecord(G.diff, G.endT); SFX.win(); }
+  else if (res === 'lose') SFX.lose();
   if (reason === 'base') {
     const x = res === 'win' ? W - 55 : 55;
     SFX.explode(2);
@@ -1255,6 +1300,16 @@ function draw() {
   const sh = G.shake;
   ctx.translate(sh ? (Math.random() - 0.5) * sh : 0, sh ? (Math.random() - 0.5) * sh : 0);
   drawBG(G.sides[0].era);
+  // Línea y banderín táctico cuando la postura está en Defender
+  if (G.stance === 'defend') {
+    const rx = FRONT[0] + 155;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(111,195,255,.55)'; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+    line(rx, GY - 76, rx, GY + 4); ctx.setLineDash([]);
+    ctx.fillStyle = '#3d8bfd';
+    ctx.beginPath(); ctx.moveTo(rx, GY - 76); ctx.lineTo(rx + 18, GY - 69); ctx.lineTo(rx, GY - 62); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
   drawBase(0); drawBase(1); drawTurrets();
   for (const u of G.units) drawUnit(u);
   drawProjs();
@@ -1291,42 +1346,57 @@ function updateUI() {
   setT($('xpTxt'), p.era >= 3 ? 'XP máx.' : Math.floor(p.xp) + ' / ' + need + ' XP');
   for (let i = 0; i < NTYPES; i++) {
     const st = unitStats(p.era, i), b = $('u' + i);
-    setT(b.children[0], st.name); setT(b.children[1], String(st.cost));
+    const ico = b.querySelector('.ico'), src = 'assets/u_' + p.era + '_' + i + '.png';
+    if (ico && ico.getAttribute('src') !== src) ico.setAttribute('src', src);
+    setT(b.querySelector('.n'), st.name); setT(b.querySelector('.c'), String(st.cost));
     b.title = `Vida ${st.hp} · Daño ${st.dmg} · ${st.aps} ataques/seg · Defensa ${Math.round(Math.min(DEF_CAP, st.def) * 100)}% · Alcance ${st.range}\n★ ${unitAbilityDesc(p.era, i)}`;
     b.disabled = !ok || p.gold < st.cost || p.queue.length >= 5;
   }
   const ts = turretStats(p.era), tb = $('tur'), free = p.turrets.includes(null);
-  setT(tb.children[0], ts.name);
-  setT(tb.children[1], free ? String(ts.cost) : 'Sin espacio');
-  tb.children[1].className = free ? 'c coinc' : 'c info';
+  const tico = tb.querySelector('.ico'), tsrc = 'assets/t_' + p.era + '.png';
+  if (tico && tico.getAttribute('src') !== tsrc) tico.setAttribute('src', tsrc);
+  setT(tb.querySelector('.n'), ts.name);
+  const tc = tb.querySelector('.c');
+  setT(tc, free ? String(ts.cost) : 'Sin espacio');
+  tc.className = free ? 'c coinc' : 'c info';
   tb.disabled = !ok || !free || p.gold < ts.cost;
   const ab = $('arm'), maxed = p.armor >= ARMOR_MAX;
-  setT(ab.children[0], maxed ? 'Muralla máx.' : 'Muralla Nv ' + (p.armor + 1));
-  setT(ab.children[1], maxed ? '-' + Math.round(baseDef(0) * 100) + '% daño' : String(ARMOR_COST[p.armor]));
-  ab.children[1].className = maxed ? 'c info' : 'c coinc';
+  setT(ab.querySelector('.n'), maxed ? 'Muralla máx.' : 'Muralla Nv ' + (p.armor + 1));
+  const ac = ab.querySelector('.c');
+  setT(ac, maxed ? '-' + Math.round(baseDef(0) * 100) + '% daño' : String(ARMOR_COST[p.armor]));
+  ac.className = maxed ? 'c info' : 'c coinc';
   ab.title = `Refuerza solo tu muralla/base: reduce el daño recibido en ${Math.round(ARMOR_STEP * 100)}% por nivel`;
   ab.disabled = !ok || maxed || p.gold < ARMOR_COST[p.armor];
   const ec = $('eco'), ecoMax = p.eco >= ECO_MAX;
-  setT(ec.children[0], ecoMax ? 'Economía máx.' : 'Economía Nv ' + (p.eco + 1));
-  setT(ec.children[1], ecoMax ? '+' + Math.round(p.eco * ECO_STEP * 100) + '% oro/s' : String(ECO_COST[p.eco]));
-  ec.children[1].className = ecoMax ? 'c info' : 'c coinc';
+  setT(ec.querySelector('.n'), ecoMax ? 'Economía máx.' : 'Economía Nv ' + (p.eco + 1));
+  const ecc = ec.querySelector('.c');
+  setT(ecc, ecoMax ? '+' + Math.round(p.eco * ECO_STEP * 100) + '% oro/s' : String(ECO_COST[p.eco]));
+  ecc.className = ecoMax ? 'c info' : 'c coinc';
   ec.title = `Aumenta tus ingresos pasivos de oro +${Math.round(ECO_STEP * 100)}% por nivel`;
   ec.disabled = !ok || ecoMax || p.gold < ECO_COST[p.eco];
   const xb = $('exp'), expMax = p.exp >= EXP_MAX, eraMax = p.era >= 3;
-  setT(xb.children[0], eraMax ? 'XP (era máx.)' : expMax ? 'XP máx.' : 'Experiencia Nv ' + (p.exp + 1));
-  setT(xb.children[1], eraMax ? 'Era máxima' : expMax ? '+' + Math.round(p.exp * EXP_STEP * 100) + '% XP' : String(EXP_COST[p.exp]));
-  xb.children[1].className = (eraMax || expMax) ? 'c info' : 'c coinc';
+  setT(xb.querySelector('.n'), eraMax ? 'XP (era máx.)' : expMax ? 'XP máx.' : 'Experiencia Nv ' + (p.exp + 1));
+  const xc = xb.querySelector('.c');
+  setT(xc, eraMax ? 'Era máxima' : expMax ? '+' + Math.round(p.exp * EXP_STEP * 100) + '% XP' : String(EXP_COST[p.exp]));
+  xc.className = (eraMax || expMax) ? 'c info' : 'c coinc';
   xb.title = `Aumenta la experiencia ganada por bajas +${Math.round(EXP_STEP * 100)}% por nivel`;
   xb.disabled = !ok || eraMax || expMax || p.gold < EXP_COST[p.exp];
   const oi = oldestTurret(p), sb = $('sell');
-  setT(sb.children[1], oi >= 0 ? '+' + Math.round(p.turrets[oi].cost * S.general.sellRefund) : '—');
+  setT(sb.querySelector('.c'), oi >= 0 ? '+' + Math.round(p.turrets[oi].cost * S.general.sellRefund) : '—');
   sb.disabled = !ok || oi < 0;
+  const stb = $('stance'), isDef = G.stance === 'defend';
+  setT(stb.querySelector('.ico'), isDef ? '🛡️' : '⚔️');
+  setT(stb.querySelector('.n'), isDef ? 'Defendiendo' : 'Avanzando');
+  setT(stb.querySelector('.c'), isDef ? 'Mantener línea' : 'Atacar base');
+  stb.classList.toggle('def', isDef);
+  stb.title = isDef ? 'Tus tropas se agrupan frente a tu muralla para defender (tecla D para atacar)' : 'Tus tropas marchan hacia la base enemiga (tecla D para defender)';
+  stb.disabled = !ok;
   const eb = $('evo'), ready = p.era < 3 && p.xp >= need;
-  setT(eb.children[1], p.era >= 3 ? 'Era máxima' : ready ? '¡Listo! → ' + ERAS[p.era + 1].name : 'Faltan ' + Math.ceil(need - p.xp) + ' XP');
+  setT(eb.querySelector('.c'), p.era >= 3 ? 'Era máxima' : ready ? '¡Listo! → ' + ERAS[p.era + 1].name : 'Faltan ' + Math.ceil(need - p.xp) + ' XP');
   eb.disabled = !ok || !ready;
   const pb = $('spc');
-  setT(pb.children[0], ERAS[p.era].special);
-  setT(pb.children[1], p.spc > 0 ? 'Recarga ' + Math.ceil(p.spc) + 's' : '¡Listo!');
+  setT(pb.querySelector('.n'), ERAS[p.era].special);
+  setT(pb.querySelector('.c'), p.spc > 0 ? 'Recarga ' + Math.ceil(p.spc) + 's' : '¡Listo!');
   pb.disabled = !ok || p.spc > 0;
   const tm = $('timer');
   setT(tm, fmt(Math.max(0, TIME_LIMIT - G.t)));
@@ -1343,6 +1413,7 @@ $('u2').onclick = () => act(() => buyUnit(0, 2));
 $('u3').onclick = () => act(() => buyUnit(0, 3));
 $('tur').onclick = () => act(() => buyTurret(0));
 $('sell').onclick = () => act(() => sellTurret(0));
+$('stance').onclick = () => act(() => toggleStance());
 $('arm').onclick = () => act(() => buyArmor(0));
 $('eco').onclick = () => act(() => buyEco(0));
 $('exp').onclick = () => act(() => buyExp(0));
@@ -1355,20 +1426,27 @@ $('surBtn').onclick = () => askSurrender();
 function askSurrender() {
   if (!G.started || G.over) return;
   G.paused = true; updateUI();
+  ov.classList.remove('cover');
   card.innerHTML = `<h1>¿Rendirte?</h1><p>La partida terminará como derrota.</p>
     <div class="row"><button class="big danger" data-a="surrender">Sí, rendirme</button><button class="big alt" data-a="resume">Seguir jugando</button></div>`;
   ov.classList.remove('hide');
 }
 
-function hideOv() { ov.classList.add('hide'); }
+function hideOv() { ov.classList.add('hide'); ov.classList.remove('cover'); }
 function showStart() {
-  card.innerHTML = `<h1>Muralla Eterna</h1>
+  const recs = loadRecords();
+  const recItems = [['facil', 'Fácil'], ['normal', 'Normal'], ['dificil', 'Difícil']]
+    .filter(([k]) => recs[k] && recs[k].wins > 0)
+    .map(([k, lbl]) => `<span>🏆 ${lbl}: ${recs[k].wins} vic. · mejor ${fmt(recs[k].best)}</span>`).join('');
+  ov.classList.add('cover');
+  card.innerHTML = `<img class="hero" src="assets/cover.jpg" alt="Muralla Eterna">
+    <h1>Muralla Eterna</h1>
     <p>Defiende tu base a través de las eras y destruye la base enemiga.</p>
     <ul>
       <li>Entrena guerreros con <b>habilidades únicas</b> (crítico, perforación, embestida/área y escudo).</li>
-      <li>Invierte en <b>Economía</b>, <b>Armadura</b> y <b>torretas</b> para dominar el mapa.</li>
-      <li>Con suficiente XP, <b>evoluciona</b>: tropas, torretas y base más fuertes.</li>
-      <li>Guarda el <b>ataque especial</b> para cuando te aprieten.</li>
+      <li>Invierte en <b>Economía</b>, <b>Experiencia</b>, <b>Muralla</b> y <b>torretas</b>.</li>
+      <li>Usa la <b>postura táctica (D)</b> para reagrupar tropas frente a tu base o lanzar el ataque.</li>
+      <li>Con suficiente XP, <b>evoluciona</b> y desata tu <b>ataque especial</b>.</li>
     </ul>
     <p style="margin-bottom:8px">Elige dificultad:</p>
     <div class="row">
@@ -1376,11 +1454,13 @@ function showStart() {
       <button class="big" data-d="normal">Normal</button>
       <button class="big alt" data-d="dificil">Difícil</button>
     </div>
+    ${recItems ? `<div class="recs">${recItems}</div>` : ''}
     <p style="font-size:11px;margin:12px 0 0">Estadísticas: ${STATS_SOURCE}</p>
     ${STATS_WARN ? `<p style="font-size:11px;color:#ffb3b3;text-align:left">${STATS_WARN}</p>` : ''}`;
   ov.classList.remove('hide');
 }
 function showPause() {
+  ov.classList.remove('cover');
   card.innerHTML = `<h1>Pausa</h1><p>Dificultad: ${G.D.name} · Quedan ${fmt(TIME_LIMIT - G.t)}</p>
     <div class="row"><button class="big" data-a="resume">Continuar</button><button class="big alt" data-a="menu">Menú</button><button class="big danger" data-a="surrender">Rendirse</button></div>`;
   ov.classList.remove('hide');
@@ -1391,8 +1471,17 @@ function showEnd() {
   const why = G.reason === 'surrender' ? 'Te rendiste.'
     : G.reason === 'time' ? `Se acabó el tiempo. Tu base: ${pct(G.sides[0])} · Base enemiga: ${pct(G.sides[1])}.`
     : r === 'win' ? 'La base enemiga ha caído.' : 'Tu base ha caído.';
+  const st = G.stats;
+  ov.classList.remove('cover');
   card.innerHTML = `<h1>${title}</h1>
+    ${G.newRecord ? '<div class="rec">🏆 ¡Nuevo récord de tiempo!</div>' : ''}
     <p>${why}<br>Tiempo: ${fmt(G.endT)} · Llegaste a: ${ERAS[G.sides[0].era].name} · Dificultad: ${G.D.name}</p>
+    <div class="stats">
+      <div class="stat"><small>Enemigos derrotados</small><b>${st.kills}</b></div>
+      <div class="stat"><small>Tropas perdidas</small><b>${st.lost}</b></div>
+      <div class="stat"><small>Oro generado</small><b>${Math.floor(st.gold)}</b></div>
+      <div class="stat"><small>Daño a base enemiga</small><b>${Math.round(st.baseDmg)}</b></div>
+    </div>
     <div class="row"><button class="big" data-d="${G.diff}">Jugar otra vez</button><button class="big alt" data-a="menu">Cambiar dificultad</button></div>`;
   ov.classList.remove('hide');
   updateUI();
@@ -1420,6 +1509,7 @@ addEventListener('keydown', e => {
   if (k >= '1' && k <= String(NTYPES) && k.length === 1) buyUnit(0, +k - 1);
   else if (k === 't') buyTurret(0);
   else if (k === 'v') sellTurret(0);
+  else if (k === 'd') toggleStance();
   else if (k === 'a') buyArmor(0);
   else if (k === 'g') buyEco(0);
   else if (k === 'x') buyExp(0);
