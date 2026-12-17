@@ -294,16 +294,16 @@ function buildStats(t) {
     timeLimit: gN('Duración de la partida (seg)', 30), sudden: gN('Muerte súbita: últimos (seg)', 0),
     suddenMult: gN('Muerte súbita: multiplicador de daño', 1), armorStep: gP('Armadura: defensa por nivel'),
     armorCost: [1, 2, 3].map(i => Math.round(gN(`Armadura: costo nivel ${i}`, 0))),
-    ecoStep: gPOpt('Economía: bono por nivel', 0.25),
-    ecoCost: [120, 320, 750].map((d, i) => Math.round(gNOpt(`Economía: costo nivel ${i + 1}`, 0, d))),
-    expStep: gPOpt('Experiencia: bono por nivel', 0.25),
-    expCost: [120, 320, 750].map((d, i) => Math.round(gNOpt(`Experiencia: costo nivel ${i + 1}`, 0, d))),
+    ecoStep: gPOpt('Economía: bono por nivel', 0.35),
+    ecoCost: [90, 260, 650].map((d, i) => Math.round(gNOpt(`Economía: costo nivel ${i + 1}`, 0, d))),
+    expStep: gPOpt('Experiencia: bono por nivel', 0.30),
+    expCost: [90, 260, 650].map((d, i) => Math.round(gNOpt(`Experiencia: costo nivel ${i + 1}`, 0, d))),
     meleePierce: gPOpt('Cuerpo a cuerpo: penetración de defensa', 0.5),
     meleeCritChance: gPOpt('Cuerpo a cuerpo: prob. crítico', 0.2),
     meleeCritMult: gNOpt('Cuerpo a cuerpo: mult. crítico', 1, 1.6),
     rangedSnipeChance: gPOpt('Distancia: prob. tiro a retaguardia', 0.35),
     heavySplashMult: gPOpt('Pesado: daño en área (eras 3-4)', 0.55),
-    heavyCleaveMult: gPOpt('Pesado: daño hendidura (eras 1-2)', 0.35),
+    heavyCleaveMult: gPOpt('Pesado: daño hendidura (eras 1-2)', 0.50),
     tankRangedBlock: gPOpt('Tanque: reducción contra proyectiles', 0.25),
     defCap: gP('Defensa máxima'), sellRefund: gP('Reembolso al vender torreta'),
   };
@@ -375,8 +375,8 @@ function unitStats(era, type) {
 }
 function turretStats(era) { const t = S.turrets[era]; return { ...t, rate: 1 / t.aps }; }
 const ARMOR_STEP = S.general.armorStep, ARMOR_COST = S.general.armorCost, ARMOR_MAX = ARMOR_COST.length, DEF_CAP = S.general.defCap;
-const ECO_STEP = S.general.ecoStep ?? 0.25, ECO_COST = S.general.ecoCost || [120, 320, 750], ECO_MAX = ECO_COST.length;
-const EXP_STEP = S.general.expStep ?? 0.25, EXP_COST = S.general.expCost || [120, 320, 750], EXP_MAX = EXP_COST.length;
+const ECO_STEP = S.general.ecoStep ?? 0.35, ECO_COST = S.general.ecoCost || [90, 260, 650], ECO_MAX = ECO_COST.length;
+const EXP_STEP = S.general.expStep ?? 0.30, EXP_COST = S.general.expCost || [90, 260, 650], EXP_MAX = EXP_COST.length;
 function baseDef(side) { return Math.min(DEF_CAP, G.sides[side].armor * ARMOR_STEP); }
 function unitDef(u) { return Math.min(DEF_CAP, u.def); }
 function goldPerSec(side) {
@@ -388,7 +388,7 @@ const MELEE_CRIT_CHANCE = S.general.meleeCritChance ?? 0.2;
 const MELEE_CRIT_MULT = S.general.meleeCritMult ?? 1.6;
 const RANGED_SNIPE_CHANCE = S.general.rangedSnipeChance ?? 0.35;
 const HEAVY_SPLASH_MULT = S.general.heavySplashMult ?? 0.55;
-const HEAVY_CLEAVE_MULT = S.general.heavyCleaveMult ?? 0.35;
+const HEAVY_CLEAVE_MULT = S.general.heavyCleaveMult ?? 0.50;
 const TANK_RANGED_BLOCK = S.general.tankRangedBlock ?? 0.25;
 function unitAbilityDesc(era, type) {
   if (type === 0) return `Rompearmaduras: ignora ${Math.round(MELEE_PIERCE * 100)}% de defensa + ${Math.round(MELEE_CRIT_CHANCE * 100)}% prob. de crítico (×${MELEE_CRIT_MULT})`;

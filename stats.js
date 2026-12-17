@@ -47,7 +47,7 @@ window.STATS = {
    {
     "name": "Hondero",
     "hp": 42.0,
-    "dmg": 8.0,
+    "dmg": 10.0,
     "aps": 0.87,
     "def": 0.0,
     "range": 150.0,
@@ -63,7 +63,7 @@ window.STATS = {
     "def": 0.25,
     "range": 8.0,
     "speed": 36.0,
-    "cost": 100,
+    "cost": 85,
     "train": 3.0
    },
    {
@@ -93,7 +93,7 @@ window.STATS = {
    {
     "name": "Arquero",
     "hp": 97.0,
-    "dmg": 18.4,
+    "dmg": 22.0,
     "aps": 0.87,
     "def": 0.0,
     "range": 165.0,
@@ -109,7 +109,7 @@ window.STATS = {
     "def": 0.25,
     "range": 8.0,
     "speed": 38.0,
-    "cost": 220,
+    "cost": 190,
     "train": 3.0
    },
    {
@@ -139,7 +139,7 @@ window.STATS = {
    {
     "name": "Mosquetero",
     "hp": 218.0,
-    "dmg": 41.6,
+    "dmg": 50.0,
     "aps": 0.87,
     "def": 0.0,
     "range": 180.0,
@@ -155,7 +155,7 @@ window.STATS = {
     "def": 0.25,
     "range": 110.0,
     "speed": 40.0,
-    "cost": 480,
+    "cost": 420,
     "train": 3.0
    },
    {
@@ -185,7 +185,7 @@ window.STATS = {
    {
     "name": "Tirador Láser",
     "hp": 483.0,
-    "dmg": 92.0,
+    "dmg": 110.0,
     "aps": 0.87,
     "def": 0.0,
     "range": 195.0,
@@ -201,7 +201,7 @@ window.STATS = {
     "def": 0.25,
     "range": 70.0,
     "speed": 42.0,
-    "cost": 1000,
+    "cost": 880,
     "train": 3.0
    },
    {
@@ -289,7 +289,7 @@ window.STATS = {
   },
   "normal": {
    "name": "Normal",
-   "inc": 1.3,
+   "inc": 1.2,
    "xp": 1.0,
    "thinkMin": 1.0,
    "thinkMax": 2.0,
@@ -298,7 +298,7 @@ window.STATS = {
   },
   "dificil": {
    "name": "Difícil",
-   "inc": 2.4,
+   "inc": 1.9,
    "xp": 1.7,
    "thinkMin": 0.6,
    "thinkMax": 1.3,
@@ -308,35 +308,35 @@ window.STATS = {
  },
  "general": {
   "startGold": 175.0,
-  "killGold": 1.15,
+  "killGold": 0.95,
   "killXp": 2.5,
   "timeLimit": 600.0,
   "sudden": 120.0,
   "suddenMult": 2.0,
-  "armorStep": 0.05,
+  "armorStep": 0.15,
   "armorCost": [
    150,
    400,
    900
   ],
-  "ecoStep": 0.25,
+  "ecoStep": 0.35,
   "ecoCost": [
-   120,
-   320,
-   750
+   90,
+   260,
+   650
   ],
-  "expStep": 0.25,
+  "expStep": 0.3,
   "expCost": [
-   120,
-   320,
-   750
+   90,
+   260,
+   650
   ],
   "meleePierce": 0.5,
   "meleeCritChance": 0.2,
   "meleeCritMult": 1.6,
   "rangedSnipeChance": 0.35,
   "heavySplashMult": 0.55,
-  "heavyCleaveMult": 0.35,
+  "heavyCleaveMult": 0.5,
   "tankRangedBlock": 0.25,
   "defCap": 0.6,
   "sellRefund": 0.5
